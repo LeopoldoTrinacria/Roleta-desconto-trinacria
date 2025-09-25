@@ -4,41 +4,45 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
   <title>Roleta Trinacria — Desconto</title>
+  <meta name="description" content="Roleta Trinacria - ganhe desconto nos vinhos. 1 giro por semana. Histórico público." />
   <style>
     :root{
-      --bg:#071127; --card:#071827; --accent:#eab308; --muted:#9aa8bf; --white:#ffffff;
-      --touch-size:18px;
+      --bg:#071127; --card:#071827; --accent:#eab308; --muted:#9aa8bf; --white:#fff;
     }
-    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:linear-gradient(180deg,#031022,#071127); color:var(--white); -webkit-font-smoothing:antialiased;}
-    .wrap{max-width:980px;margin:0 auto;padding:18px;}
-    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px;padding:14px; box-shadow:0 8px 30px rgba(2,6,23,0.6);}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial; background:linear-gradient(180deg,#031022,#071127); color:var(--white); -webkit-font-smoothing:antialiased;}
+    .wrap{max-width:980px;margin:0 auto;padding:14px;}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px;padding:14px; box-shadow:0 8px 24px rgba(0,0,0,0.6);}
     header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px;}
     header h1{font-size:18px;margin:0;}
     header p{margin:0;color:var(--muted);font-size:13px;}
     .main{display:flex;gap:14px;flex-wrap:wrap;}
     .left{flex:1;min-width:300px;}
-    .right{width:360px;min-width:260px;}
+    .right{width:380px;min-width:260px;}
     .wheel-wrap{position:relative;background:var(--card);border-radius:10px;padding:12px;display:flex;align-items:center;justify-content:center}
     canvas#wheel{width:100%;height:auto;border-radius:10px;touch-action:none;display:block}
     .pointer{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:28px solid rgba(255,255,255,0.95);filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6))}
     form{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;}
-    input[type=text]{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--white);font-size:16px;min-width:120px}
+    input[type=text]{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--white);font-size:16px;min-width:110px}
     button{padding:12px 16px;border-radius:10px;border:none;background:var(--accent);color:#072029;font-weight:800;font-size:16px;min-height:48px;cursor:pointer}
     #spinBtn[disabled]{opacity:0.6;pointer-events:none}
     .result{margin-top:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);min-height:64px}
     .result .title{font-weight:800;font-size:16px}
     .small{font-size:13px;color:var(--muted)}
-    .history{margin-top:12px;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);max-height:300px;overflow:auto}
-    .history p{margin:8px 0;font-size:14px}
+    .history{margin-top:12px;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);max-height:360px;overflow:auto}
+    .history table{width:100%;border-collapse:collapse;font-size:13px}
+    .history th, .history td{padding:6px 6px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.03)}
     .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .print-card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:92%;max-width:420px;background:linear-gradient(180deg,#fff,#fff);color:#072029;border-radius:12px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,0.6);z-index:9999;display:none}
+    .print-card h2{margin:0 0 6px 0;font-size:18px}
+    .print-card p{margin:6px 0 0 0}
+    .close-print{background:transparent;border:none;font-weight:700;color:#999;position:absolute;right:10px;top:8px}
     footer{margin-top:12px;color:var(--muted);font-size:13px}
-
-    /* Mobile tweaks */
     @media (max-width:520px){
       header h1{font-size:16px}
       input[type=text]{font-size:15px;padding:14px}
       button{font-size:17px;padding:14px 18px;min-height:52px}
       .right{width:100%}
+      .print-card{max-width:340px}
     }
   </style>
 </head>
@@ -48,8 +52,9 @@
       <header>
         <div>
           <h1>Roleta Trinacria — Ganhe desconto</h1>
-          <p class="small">Abra no celular, coloque o nome e gire a roleta.</p>
+          <p class="small">1 giro por semana • Mostramos o histórico público</p>
         </div>
+        <div class="small" id="statusBackend">Carregando histórico...</div>
       </header>
 
       <div class="main">
@@ -67,81 +72,102 @@
 
           <div class="result" id="resultBox">
             <div id="message" class="title">Bem-vindo! Preencha o nome e gire a roleta.</div>
-            <div id="submessage" class="small">O histórico inicial fica salvo no seu celular.</div>
+            <div id="submessage" class="small">Quando ganhar, aparecerá um cartão grande que você pode printar.</div>
           </div>
         </div>
 
         <div class="right">
           <div style="padding:10px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:8px;">
-            <h3 style="margin:0 0 8px 0">Histórico (local)</h3>
-            <div class="small">Resultados salvos no navegador do cliente. Você pode integrar um backend depois.</div>
-            <div class="history" id="historyList"></div>
+            <h3 style="margin:0 0 8px 0">Histórico público</h3>
+            <div class="small">Últimos registros visíveis para todos (se BACKEND configurado). Se não, o histórico será local apenas neste dispositivo.</div>
+            <div class="history" id="historyList" aria-live="polite">
+              <table id="historyTable" style="display:none">
+                <thead><tr><th>Nome</th><th>Desconto</th><th>Data/Hora</th></tr></thead>
+                <tbody></tbody>
+              </table>
+              <div id="historyPlaceholder" class="small">Nenhum histórico carregado ainda.</div>
+            </div>
             <div class="controls">
-              <button id="viewLocal" type="button">Ver histórico</button>
-              <button id="clearLocal" type="button">Limpar histórico</button>
-              <button id="shareBtn" type="button">Compartilhar (WhatsApp)</button>
+              <button id="refreshHistory" type="button">Atualizar histórico</button>
+              <button id="downloadCsv" type="button">Baixar CSV</button>
             </div>
             <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)" />
-            <div class="small">Para histórico centralizado use Google Sheets / Firebase. Atualize <code>BACKEND_URL</code> no código.</div>
+            <div class="small">Para histórico verdadeiramente global, recomendo configurar um Apps Script (Google Sheets) e colar sua URL em <code>BACKEND_URL</code>.</div>
           </div>
         </div>
       </div>
 
       <footer>
-        <div class="small">Arquivo otimizado para celular. Ajuste cores e mensagens conforme desejar.</div>
+        <div class="small">Otimize cores e textos conforme desejar. Histórico permanente salvo.</div>
       </footer>
     </div>
   </div>
 
-  <!-- confetti library -->
+  <!-- Printable card -->
+  <div class="print-card" id="printCard">
+    <button class="close-print" id="closePrint">✕</button>
+    <h2 id="printTitle">Parabéns!</h2>
+    <p id="printMessage" style="font-size:18px;font-weight:800;margin-top:8px"></p>
+    <p id="printSmall" style="margin-top:10px;font-size:13px;color:#444">Mostre este print para resgatar seu desconto na compra.</p>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button id="btnPrint" style="flex:1;padding:10px;border-radius:8px;border:none;background:#072029;color:#fff;font-weight:700">Imprimir / Salvar PDF</button>
+      <button id="btnClose" style="flex:1;padding:10px;border-radius:8px;border:1px solid #ccc;background:#fff;color:#072029;font-weight:700">Fechar</button>
+    </div>
+  </div>
+
+  <!-- confetti lib -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
   <script>
-  /***********************
-   * CONFIG
-   ***********************/
+  /*******************************************************
+   CONFIGURAÇÃO
+  *******************************************************/
+  // Probabilidades desejadas (soma = 100):
+  // 5% -> 40, 7% -> 25, 10% -> 15, 12% -> 10, 15% -> 7, 20% -> 3
   const SEGMENTS = [5,7,10,12,15,20];
-  // Menor % = maior peso. A soma atual dá P(20) ≈ 3.45%
-  const WEIGHTS = [50,35,25,18,12,5];
+  const WEIGHTS = [40,25,15,10,7,3];
   const COLORS = ['#0ea5a4','#34d399','#60a5fa','#f97316','#f43f5e','#a78bfa'];
 
-  // BACKEND - deixe vazio para começar só com LocalStorage
-  const BACKEND_URL = ""; // ex: Google Apps Script WebApp URL
-  const BACKEND_SECRET = "PUT_YOUR_SECRET";
+  // Se você quiser histórico global, coloque a URL do seu endpoint aqui (Apps Script ou outro endpoint que aceite POST para salvar e GET para listar):
+  // Exemplo Apps Script (ver instruções fora do arquivo): BACKEND_URL = 'https://script.google.com/macros/s/SEU_ID/exec'
+  const BACKEND_URL = "";  // <- COLE AQUI se tiver um backend
+  const BACKEND_SECRET = "PUT_YOUR_SECRET"; // pequeno token para validar chamadas
 
-  /***********************
-   * UTILS: detect device perf to limit effects
-   ***********************/
+  // Key localStorage
+  const LOCAL_KEY = 'trinacria_wheel_global_v1'; // fallback local (não compartilhado entre dispositivos)
+
+  /*******************************************************
+   DETECÇÃO DE PERFORMANCE (para reduzir partículas)
+  *******************************************************/
   function getPerfTier(){
-    // tenta usar hardwareConcurrency como proxy: mais núcleos = melhor performance
     const cores = navigator.hardwareConcurrency || 2;
-    // userAgent basic mobile detection
     const ua = navigator.userAgent || '';
     const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(ua);
-    // tiers: 0 = low, 1 = medium, 2 = high
     if(!isMobile) return 2;
     if(cores >= 6) return 2;
     if(cores >= 3) return 1;
     return 0;
   }
-  const PERF_TIER = getPerfTier(); // use to scale confetti
+  const PERF_TIER = getPerfTier();
 
-  /***********************
-   * Canvas / Drawing
-   ***********************/
+  /*******************************************************
+   CANVAS / DESENHO
+  *******************************************************/
   const canvas = document.getElementById('wheel');
   const ctx = canvas.getContext('2d');
   const spinBtn = document.getElementById('spinBtn');
   const messageEl = document.getElementById('message');
   const subMessageEl = document.getElementById('submessage');
-  const historyList = document.getElementById('historyList');
+  const historyTable = document.querySelector('#historyTable');
+  const historyPlaceholder = document.getElementById('historyPlaceholder');
+  const historyTbody = document.querySelector('#historyTable tbody');
+  const statusBackend = document.getElementById('statusBackend');
 
-  // responsive canvas (retina-aware)
   function resizeCanvas(){
     const rect = canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.width * dpr); // square
+    canvas.height = Math.round(rect.width * dpr);
     canvas.style.height = rect.width + 'px';
     drawWheel();
   }
@@ -153,15 +179,13 @@
 
   function drawWheel(){
     const w = canvas.width;
-    const h = canvas.height;
     const cx = w/2;
-    const cy = h/2;
-    const radius = Math.min(w,h)/2 - Math.round(w*0.03);
+    const cy = w/2;
+    const radius = Math.min(w,w)/2 - Math.round(w*0.03);
 
-    ctx.clearRect(0,0,w,h);
+    ctx.clearRect(0,0,w,w);
     ctx.save();
     ctx.translate(cx,cy);
-    // draw slices
     for(let i=0;i<segmentCount;i++){
       const startDeg = (startAngleOffset + i*anglePer);
       const endDeg = (startAngleOffset + (i+1)*anglePer);
@@ -175,20 +199,16 @@
       ctx.fillStyle = COLORS[i % COLORS.length];
       ctx.fill();
 
-      // text
       ctx.save();
       const textAngle = (start + end)/2;
       ctx.rotate(textAngle);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#021124';
-      // text size scale with canvas
       const fontSize = Math.max(14, Math.round(w*0.04));
       ctx.font = `bold ${fontSize}px Arial`;
       ctx.fillText(SEGMENTS[i] + '%', radius - Math.round(w*0.04), Math.round(fontSize/3));
       ctx.restore();
     }
-
-    // center circle
     ctx.beginPath();
     ctx.arc(0,0, Math.round(radius*0.18), 0, 2*Math.PI);
     ctx.fillStyle = '#021124';
@@ -200,12 +220,11 @@
     ctx.restore();
   }
 
-  // initial resize/draw
-  setTimeout(resizeCanvas, 100);
+  setTimeout(resizeCanvas, 120);
 
-  /***********************
-   * Weighted random
-   ***********************/
+  /*******************************************************
+   RANDOM PONDERADO
+  *******************************************************/
   function weightedRandomIndex(weights){
     const sum = weights.reduce((a,b)=>a+b,0);
     const rnd = Math.random() * sum;
@@ -217,9 +236,9 @@
     return weights.length -1;
   }
 
-  /***********************
-   * Spin animation
-   ***********************/
+  /*******************************************************
+   SPIN / EASING
+  *******************************************************/
   let isSpinning = false;
   let currentRotation = 0;
 
@@ -231,97 +250,88 @@
       alert('Por favor preencha nome e sobrenome antes de girar.');
       return;
     }
-    isSpinning = true;
-    spinBtn.disabled = true;
 
-    const targetIndex = weightedRandomIndex(WEIGHTS);
-    const centerAngle = startAngleOffset + (targetIndex + 0.5) * anglePer;
-
-    // spins and jitter
-    const spins = Math.floor(Math.random()*3) + 4; // 4-6
-    const randomJitter = (Math.random() - 0.5) * (anglePer * 0.6);
-    const finalRotation = spins*360 + (-90 - centerAngle) + randomJitter;
-
-    const start = performance.now();
-    const duration = 3800 + Math.floor(Math.random()*900); // ~3.8s-4.7s
-    const initialRotation = currentRotation % 360;
-    const final = currentRotation + finalRotation;
-
-    function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
-
-    function frame(now){
-      const t = Math.min(1, (now - start) / duration);
-      const eased = easeOutCubic(t);
-      const angleNow = initialRotation + (final - currentRotation) * eased;
-      canvas.style.transform = `rotate(${angleNow}deg)`;
-      if(t < 1){
-        requestAnimationFrame(frame);
-      } else {
-        currentRotation = final % 360;
-        isSpinning = false;
-        spinBtn.disabled = false;
-        const chosen = targetIndex;
-        onSpinEnd(chosen, firstName, lastName);
+    // check weekly limit
+    canUserSpin(firstName, lastName).then(can => {
+      if(!can.allowed){
+        alert(`Você já girou há ${can.daysAgo} dia(s). Aguarde ${can.daysLeft} dia(s) para poder girar novamente.`);
+        return;
       }
-    }
-    requestAnimationFrame(frame);
+      // proceed to spin
+      isSpinning = true;
+      spinBtn.disabled = true;
+
+      const targetIndex = weightedRandomIndex(WEIGHTS);
+      const centerAngle = startAngleOffset + (targetIndex + 0.5) * anglePer;
+      const spins = Math.floor(Math.random()*3) + 4; // 4-6
+      const randomJitter = (Math.random() - 0.5) * (anglePer * 0.6);
+      const finalRotation = spins*360 + (-90 - centerAngle) + randomJitter;
+
+      const start = performance.now();
+      const duration = 3800 + Math.floor(Math.random()*900);
+      const initialRotation = currentRotation % 360;
+      const final = currentRotation + finalRotation;
+      function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+
+      function frame(now){
+        const t = Math.min(1, (now - start) / duration);
+        const eased = easeOutCubic(t);
+        const angleNow = initialRotation + (final - currentRotation) * eased;
+        canvas.style.transform = `rotate(${angleNow}deg)`;
+        if(t < 1){
+          requestAnimationFrame(frame);
+        } else {
+          currentRotation = final % 360;
+          isSpinning = false;
+          spinBtn.disabled = false;
+          const chosen = targetIndex;
+          onSpinEnd(chosen, firstName, lastName);
+        }
+      }
+      requestAnimationFrame(frame);
+    }).catch(err=>{
+      console.error(err);
+      alert('Erro ao verificar se pode girar. Tente novamente.');
+    });
   }
 
-  /***********************
-   * After spin: save + animations
-   ***********************/
+  /*******************************************************
+   PÓS-GIRO: SALVA + ANIMAÇÃO + EXIBIÇÃO PRINTÁVEL
+  *******************************************************/
   function onSpinEnd(index, firstName, lastName){
     const percent = SEGMENTS[index];
     messageEl.textContent = `Parabéns, ${firstName}! Você ganhou ${percent}% nos vinhos da Trinacria.`;
-    subMessageEl.textContent = `Resultado: ${percent}%. Histórico salvo localmente.`;
+    subMessageEl.textContent = `Resultado: ${percent}%. Seu registro foi salvo.`;
 
     const timestamp = new Date().toISOString();
-    const record = {firstName,lastName,percent,timestamp};
-    saveLocal(record);
+    const record = {firstName,lastName,percent,timestamp, coupon: generateCoupon(firstName,lastName,timestamp)};
 
-    // send to backend if configured
-    if(BACKEND_URL){
-      fetch(BACKEND_URL, {
-        method:'POST',
-        headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({secret:BACKEND_SECRET,firstName,lastName,percent,timestamp})
-      }).then(r=>r.json()).then(j=>{ console.log('backend response',j); }).catch(e=>console.warn('backend error',e));
-    }
-
-    celebrateByIndex(index);
+    // Save locally AND remote
+    saveRecord(record).then(()=> {
+      // show printable card
+      showPrintCard(record);
+      celebrateByIndex(index);
+      // refresh history shown
+      loadHistory();
+    }).catch(err=>{
+      console.warn('Erro ao salvar registro', err);
+      alert('Houve um erro salvando seu resultado. Por favor tente novamente.');
+    });
   }
 
-  /***********************
-   * Celebrations (scaled by PERF_TIER)
-   ***********************/
-  function celebrateByIndex(i){
-    if(i === 0 || i === 1 || i === 3){
-      runConfetti(i);
-    } else if(i === 2){
-      runFireworks();
-    } else if(i === 4){
-      showBrinde();
-    } else if(i === 5){
-      runSmallConfetti();
-    }
-    // auto-clear visuals after some seconds
-    setTimeout(()=>{ /* nothing heavy to clear here */ }, 4500);
-  }
-
+  /*******************************************************
+   CELEBRATIONS
+  *******************************************************/
   function confettiCountForTier(base){
-    // scale base by PERF_TIER: low -> 0.5, med -> 0.8, high -> 1
     const scale = PERF_TIER === 2 ? 1 : (PERF_TIER === 1 ? 0.7 : 0.45);
     return Math.max(6, Math.round(base * scale));
   }
-
   function runConfetti(i){
     const base = i===0 ? 140 : (i===1 ? 110 : 90);
     confetti({particleCount: confettiCountForTier(base), spread: 150, origin: { y: 0.25 }});
     confetti({particleCount: confettiCountForTier(Math.round(base/3)), spread: 220, origin: { y: 0.6 }});
   }
-  function runSmallConfetti(){
-    confetti({particleCount: confettiCountForTier(45), spread: 130, origin: { y: 0.3 }});
-  }
+  function runSmallConfetti(){ confetti({particleCount: confettiCountForTier(45), spread: 130, origin: { y: 0.3 }}); }
   function runFireworks(){
     const bursts = PERF_TIER === 2 ? 7 : (PERF_TIER === 1 ? 5 : 3);
     let count = 0;
@@ -331,80 +341,231 @@
       if(count >= bursts) clearInterval(interval);
     }, 380);
   }
+  function showBrinde(){ confetti({particleCount: confettiCountForTier(70), spread:120, origin:{y:0.25}}); }
 
-  function showBrinde(){
-    // simple visual: a few confetti bursts plus a brief message (lighter)
-    confetti({particleCount: confettiCountForTier(70), spread:120, origin:{y:0.25}});
+  function celebrateByIndex(i){
+    if(i === 0 || i === 1 || i === 3) runConfetti(i);
+    else if(i === 2) runFireworks();
+    else if(i === 4) showBrinde();
+    else if(i === 5) runSmallConfetti();
   }
 
-  /***********************
-   * Local Storage: Histórico
-   ***********************/
-  const STORAGE_KEY = 'trinacria_wheel_history_v2';
-
-  function saveLocal(record){
-    const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    arr.unshift(record);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr.slice(0,200)));
-    renderHistory();
+  /*******************************************************
+   CUPOM
+  *******************************************************/
+  function generateCoupon(firstName,lastName,timestamp){
+    const clean = String(lastName||'').replace(/\s+/g,'').toUpperCase().slice(0,6) || 'USER';
+    const t = (new Date(timestamp).getTime() % 1000000).toString().padStart(6,'0');
+    return `TRINA-${clean}-${t}`;
   }
 
-  function renderHistory(){
-    const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    historyList.innerHTML = '';
-    if(arr.length === 0){
-      historyList.innerHTML = '<p class="small">Nenhum resultado local ainda.</p>';
+  /*******************************************************
+   SAVE / LOAD RECORDS (backend OR local fallback)
+  *******************************************************/
+  async function saveRecord(record){
+    // Always save locally copy for redundancy
+    const localArr = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+    localArr.unshift(record);
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(localArr.slice(0,1000)));
+
+    if(BACKEND_URL){
+      // try to POST to backend
+      const resp = await fetch(BACKEND_URL, {
+        method:'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({secret: BACKEND_SECRET, record})
+      });
+      const json = await resp.json().catch(()=>({ok:false}));
+      if(!json || json.status === 'error') throw new Error('erro backend');
+      return json;
+    } else {
+      // no backend: local saved
+      return {status:'ok',source:'local'};
+    }
+  }
+
+  async function loadHistory(){
+    // get global if backend configured
+    if(BACKEND_URL){
+      statusBackend.textContent = 'Buscando histórico global...';
+      try{
+        const resp = await fetch(BACKEND_URL + '?action=list&secret=' + encodeURIComponent(BACKEND_SECRET));
+        const json = await resp.json();
+        if(json && json.status === 'ok' && Array.isArray(json.data)){
+          renderHistory(json.data);
+          statusBackend.textContent = 'Histórico global';
+          return;
+        } else {
+          // fallback to local
+          console.warn('backend retornou inesperado, usando local');
+        }
+      } catch(err){
+        console.warn('erro ao buscar backend, usando local', err);
+      }
+    }
+    // fallback local
+    const arr = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+    renderHistory(arr);
+    statusBackend.textContent = BACKEND_URL ? 'Erro backend — mostrando histórico local' : 'Histórico local (sem backend)';
+  }
+
+  function renderHistory(arr){
+    if(!arr || arr.length === 0){
+      historyTable.style.display = 'none';
+      historyPlaceholder.style.display = 'block';
       return;
     }
-    for(const r of arr.slice(0,60)){
-      const p = document.createElement('p');
-      const date = new Date(r.timestamp);
-      p.innerHTML = `<strong>${escapeHtml(r.firstName)} ${escapeHtml(r.lastName)}</strong> — ${r.percent}% <span class="small">(${date.toLocaleString()})</span>`;
-      historyList.appendChild(p);
+    historyPlaceholder.style.display = 'none';
+    historyTable.style.display = 'table';
+    historyTbody.innerHTML = '';
+    // show latest 200
+    for(const r of arr.slice(0,200)){
+      const tr = document.createElement('tr');
+      const nameTd = document.createElement('td');
+      nameTd.textContent = `${r.firstName} ${r.lastName}`;
+      const percentTd = document.createElement('td');
+      percentTd.textContent = `${r.percent}%`;
+      const dateTd = document.createElement('td');
+      const d = new Date(r.timestamp);
+      dateTd.textContent = d.toLocaleString();
+      tr.appendChild(nameTd);
+      tr.appendChild(percentTd);
+      tr.appendChild(dateTd);
+      historyTbody.appendChild(tr);
     }
   }
 
-  function clearLocal(){
-    localStorage.removeItem(STORAGE_KEY);
-    renderHistory();
+  /*******************************************************
+   RESTRIÇÃO: 1 GIRO POR SEMANA
+   - Estratégia: armazenar a última jogada por pessoa (chave = nome+sobrenome minúsculo)
+   - Se backend existe, verificamos via GET (action=last?first=..&last=..)
+   - Fallback: usamos localStorage
+  *******************************************************/
+  function personKey(first,last){ return `${String(first).trim().toLowerCase()}|${String(last).trim().toLowerCase()}`; }
+
+  async function canUserSpin(first,last){
+    const key = personKey(first,last);
+    // if backend: ask server for last timestamp for this person
+    if(BACKEND_URL){
+      try{
+        const url = `${BACKEND_URL}?action=last&secret=${encodeURIComponent(BACKEND_SECRET)}&first=${encodeURIComponent(first)}&last=${encodeURIComponent(last)}`;
+        const resp = await fetch(url);
+        const json = await resp.json();
+        if(json && json.status === 'ok'){
+          const lastTs = json.lastTimestamp; // iso string or null
+          return computeSpinAllowed(lastTs);
+        } else {
+          // fallback to local
+          return computeSpinAllowed(getLocalLastTs(key));
+        }
+      } catch(err){
+        console.warn('erro verificando backend; fallback local',err);
+        return computeSpinAllowed(getLocalLastTs(key));
+      }
+    } else {
+      return computeSpinAllowed(getLocalLastTs(key));
+    }
   }
 
-  function escapeHtml(s){
-    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function getLocalLastTs(key){
+    const arr = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+    for(const r of arr){
+      if(personKey(r.firstName,r.lastName) === key) return r.timestamp;
+    }
+    return null;
   }
 
-  // share last result via WhatsApp
-  document.getElementById('shareBtn').addEventListener('click', ()=>{
-    const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    if(arr.length === 0) return alert('Nenhum resultado para compartilhar. Gire a roleta primeiro.');
-    const last = arr[0];
-    const text = `Parabéns! Eu, ${last.firstName} ${last.lastName}, ganhei ${last.percent}% nos vinhos da Trinacria. Código: ${generateCoupon(last)}`
-    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank');
+  function computeSpinAllowed(lastTs){
+    if(!lastTs) return Promise.resolve({allowed:true, daysAgo:null, daysLeft:0});
+    const last = new Date(lastTs);
+    const now = new Date();
+    const diffMs = now - last;
+    const diffDays = Math.floor(diffMs / (1000*60*60*24));
+    const daysLeft = Math.max(0, 7 - diffDays);
+    if(diffDays >= 7) return Promise.resolve({allowed:true, daysAgo: diffDays, daysLeft:0});
+    return Promise.resolve({allowed:false, daysAgo: diffDays, daysLeft: daysLeft});
+  }
+
+  /*******************************************************
+   PRINTABLE CARD
+  *******************************************************/
+  const printCard = document.getElementById('printCard');
+  const printTitle = document.getElementById('printTitle');
+  const printMessage = document.getElementById('printMessage');
+  const btnPrint = document.getElementById('btnPrint');
+  const btnClose = document.getElementById('btnClose');
+  const closePrint = document.getElementById('closePrint');
+
+  function showPrintCard(record){
+    printTitle.textContent = '🎉 Parabéns!';
+    printMessage.innerHTML = `${escapeHtml(record.firstName)} ${escapeHtml(record.lastName)}<br><span style="font-size:26px">${record.percent}% de DESCONTO</span><br><small style="font-size:12px">Cupom: ${escapeHtml(record.coupon)}</small>`;
+    printCard.style.display = 'block';
+    // animate small confetti
+    runSmallConfetti();
+  }
+  function hidePrintCard(){ printCard.style.display = 'none'; }
+
+  btnPrint.addEventListener('click', () => {
+    // Preparar para impressão: esconder UI que não interessa
+    // Simples approach: abrir uma nova janela com a mensagem para imprimir (melhor compat)
+    const html = `
+      <html><head><meta name="viewport" content="width=device-width,initial-scale=1" /><title>Seu desconto - Trinacria</title>
+      <style>body{font-family:Arial,Helvetica,sans-serif;text-align:center;padding:30px}h1{margin-bottom:6px} .big{font-size:36px;font-weight:800} .small{font-size:14px;color:#333}</style></head>
+      <body>
+        <h1>🎉 Parabéns!</h1>
+        <div class="big">${escapeHtml(document.getElementById('firstName').value)} ${escapeHtml(document.getElementById('lastName').value)}</div>
+        <div style="margin-top:18px;font-size:28px;font-weight:800">${escapeHtml(document.getElementById('message').textContent.replace('Parabéns,',''))}</div>
+        <p class="small" style="margin-top:12px">Mostre este comprovante para resgatar seu desconto.</p>
+        <script>setTimeout(()=>{window.print();},350);</script>
+      </body></html>`;
+    const w = window.open('', '_blank');
+    if(!w){ alert('Bloqueador de popups impediu a impressão. Permita popups e tente novamente.'); return; }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
   });
 
-  function generateCoupon(record){
-    // exemplo simples: TRINA-<lastName uppercase>-<timestamp mod 100000>
-    const t = new Date(record.timestamp).getTime() % 100000;
-    return `TRINA-${String(record.lastName).replace(/\s+/g,'').toUpperCase()}-${t}`;
-  }
+  btnClose.addEventListener('click', hidePrintCard);
+  closePrint.addEventListener('click', hidePrintCard);
 
-  // view / clear buttons
-  document.getElementById('viewLocal').addEventListener('click', renderHistory);
-  document.getElementById('clearLocal').addEventListener('click', ()=>{ if(confirm('Limpar histórico local?')) clearLocal(); });
+  /*******************************************************
+   HELPERS
+  *******************************************************/
+  function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-  /***********************
-   * Hook button
-   ***********************/
-  document.getElementById('spinBtn').addEventListener('click', spinWheel);
-
-  // draw initially and show history
-  setTimeout(()=>{ resizeCanvas(); renderHistory(); }, 120);
-
-  // accessibility: allow tapping the wheel center to spin if form filled
-  canvas.addEventListener('click', () => {
-    if(!isSpinning) spinWheel();
+  /*******************************************************
+   CSV DOWNLOAD
+  *******************************************************/
+  document.getElementById('downloadCsv').addEventListener('click', ()=>{
+    // take current displayed table content (history)
+    const rows = [];
+    const trs = historyTbody.querySelectorAll('tr');
+    if(trs.length === 0){ alert('Sem dados para baixar.'); return; }
+    for(const tr of trs){
+      const tds = tr.querySelectorAll('td');
+      rows.push([tds[0].textContent, tds[1].textContent, tds[2].textContent]);
+    }
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'roleta-trinacria-historico.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   });
+
+  /*******************************************************
+   BOTÕES & INICIALIZAÇÃO
+  *******************************************************/
+  document.getElementById('refreshHistory').addEventListener('click', loadHistory);
+  spinBtn.addEventListener('click', spinWheel);
+  canvas.addEventListener('click', ()=>{ if(!isSpinning) spinWheel(); });
+
+  // inicial load
+  setTimeout(()=>{ resizeCanvas(); loadHistory(); }, 200);
 
   </script>
 </body>
